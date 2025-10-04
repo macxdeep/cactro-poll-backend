@@ -1,20 +1,15 @@
 import mongoose, {Document, Schema, Types} from 'mongoose';
 import {MINIMUN_POLL_OPTIONS} from '../constants/poll';
 
-export interface IPollVote {
-  value: string;
-  count: number;
-}
-
 export interface IPollOption {
   label: string;
   value: string;
+  vote: string;
 }
 
 export interface IPoll extends Document {
   question: string;
   options: IPollOption[];
-  votes: IPollVote[];
 }
 
 export type PollDocument = Document<unknown, {}, IPoll> &
@@ -31,7 +26,6 @@ const PollSchema: Schema = new Schema(
       required: true,
       validate: (v: IPollOption[]) => v.length >= MINIMUN_POLL_OPTIONS
     },
-    votes: {type: Array<IPollVote>, default: []}, // Tracks votes per option
     createdAt: {type: Date, default: Date.now}
   },
   {timestamps: true}

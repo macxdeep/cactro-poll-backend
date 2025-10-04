@@ -11,11 +11,12 @@ import {toKebabCase} from '../utils';
 import Poll, {PollDocument} from '../models/poll.model';
 
 export const getAllPolls = async (
-  req: Request<{}, {}, {}, {page: number; limit: number}>,
+  req: Request<{}, {}, {}, {page: string; limit: string}>,
   res: Response<ApiResponse<GetAllPollsResponse>>
 ) => {
   try {
-    const {limit = 10, page = 1} = req.query;
+    const limit = parseInt(req.query.limit) ?? 10;
+    const page = parseInt(req.query.page) ?? 1;
     const skip = (page - 1) * limit;
 
     const polls = await Poll.find()
@@ -60,18 +61,18 @@ export const getPoll = async (
 
 export const getPollResult = async (
   req: Request<{pollId: string}, {}, {}>,
-  res: Response<ApiResponse<PollDocument['votes']>>
+  res: Response<ApiResponse<PollDocument['options']>>
 ) => {
   try {
     const {pollId} = req.params;
 
-    const polls = await Poll.findById(pollId).sort({createdAt: -1});
+    const polls = await Poll.findById(pollId);
 
     if (!polls) {
       throw new Error('No Polls found');
     }
 
-    res.status(200).json(successResponse(polls.votes));
+    res.status(200).json(successResponse(polls.options));
   } catch (error) {
     res.status(500).json(failureResponse(error as Error));
   }
@@ -101,18 +102,13 @@ export const createPoll = async (
 
     const finalOptions = options.map((option) => ({
       label: option,
-      value: toKebabCase(option)
-    }));
-
-    const finalVotes = options.map((option) => ({
       value: toKebabCase(option),
-      count: 0
+      votes: 0
     }));
 
     const poll = new Poll({
       question,
-      options: finalOptions,
-      votes: finalVotes
+      options: finalOptions
     });
 
     const result = await poll.save();
